@@ -1706,6 +1706,7 @@ PAGES.products = function(){
       '<td><span style="display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;background:'+s.c+'14;color:'+s.c+'">'+s.t+'</span></td>'+
       '<td class="mono" style="font-size:11px">'+p.ct+'</td>'+
       '<td style="white-space:nowrap"><span class="click" data-act="prod-detail2" data-id="'+p.id+'" data-type="product">详情</span> '+
+      (p.pst==="pass"?'<span class="click" style="color:#0891b2" data-act="prod-source" data-id="'+p.id+'">寻源</span> ':'')+
       '<span class="click" data-act="prod-gen" data-id="'+p.id+'">生成内容</span> <span class="click" data-act="prod-list" data-id="'+p.id+'">刊登</span>'+
       '</td></tr>';
   });
@@ -1776,6 +1777,7 @@ function prodDetailPanel(id){
       '<div class="kv"><span>核价状态</span><b>'+stBadge(dProd.pst)+'</b></div></div>'+
       '<div style="display:flex;gap:8px;margin-top:12px">'+
       btn("btn-primary btn-sm", IC.sparkles({size:12})+" 生成内容","data-act=\"prod-gen\" data-id=\""+dProd.id+"\"")+
+      (dProd.pst==="pass"?btn("btn-ghost btn-sm", IC.search({size:12})+" 发起寻源","data-act=\"prod-source\" data-id=\""+dProd.id+"\""):"")+
       btn("btn-ghost btn-sm", IC.rocket({size:12})+" 发起刊登","data-act=\"prod-list\" data-id=\""+dProd.id+"\"")+'</div>';
   }
   h += '</div>';
@@ -3348,6 +3350,14 @@ function handleAct(t){
       else{colTemuItems.forEach(function(it){if(it.id===id){it.st="invalid";it.reason="人工淘汰";}});}
       S.prodDetail2=null; renderContent(); toast("已淘汰，不再进入产品库");
       break;}
+    case "prod-source":{
+      var sp=findRec(id,products);
+      if(!sp){toast("产品不存在");break;}
+      var newId="SRC-"+String(sourcingTasks.length+1).padStart(3,"0");
+      sourcingTasks.push({id:newId,item:sp.name,img:"",cat:sp.cat,src:"产品库",srcRef:sp.id,priceRange:"¥"+(sp.cost*0.8).toFixed(0)+"-"+(sp.cost*1.2).toFixed(0),st:"pending",ct:"07-30",ut:"07-30",candidates:[],pid:null});
+      S.srcTaskId=newId; S.page="sourcing-detail"; S.module="selection"; renderSidebar(); renderContent();
+      toast("已为「"+sp.name+"」创建寻源任务 "+newId);
+      break;}
     case "prod-gen":{
       var pg=findRec(id,products);
       toast("正在为「"+(pg?pg.name:"")+"」生成内容…", IC.sparkles({size:15,color:"#a78bfa"}));
@@ -3457,7 +3467,7 @@ function handleAct(t){
     case "src-undesignate": sourcingTasks.forEach(function(t2){if(t2.id===id){t2.candidates.forEach(function(c){c.designated=false;});t2.st="matched";t2.ut="07-27";}}); renderContent(); toast("已取消指定"); break;
     case "src-restart": sourcingTasks.forEach(function(t){if(t.id===id){t.st="sourcing";t.candidates=[];t.ut="07-27";}}); renderContent(); toast("重新寻源中，正在检索1688供应商…"); setTimeout(function(){sourcingTasks.forEach(function(t){if(t.id===id&&t.st==="sourcing"){t.st="matched";t.candidates=[{sid:"SUP-R"+Math.floor(Math.random()*90+10),name:"东莞精选工厂",price:19.2,moq:80,lead:"48h",match:91,diff:"无差异",safe:true,designated:false},{sid:"SUP-R"+Math.floor(Math.random()*90+10),name:"佛山制造直营",price:17.5,moq:150,lead:"72h",match:87,diff:"MOQ偏高",safe:true,designated:false},{sid:"SUP-R"+Math.floor(Math.random()*90+10),name:"惠州供应链",price:22.0,moq:50,lead:"24h",match:84,diff:"价格略高",safe:true,designated:false}];}});renderContent();toast("重新寻源完成，新候选供应商已返回");},2000); break;
     case "src-complete": sourcingTasks.forEach(function(t){if(t.id===id){t.st="done";t.pid="P-0"+(Math.floor(Math.random()*8)+1);t.ut="07-27";}}); if(S.page==="sourcing-detail"){S.page="sel-1688";renderSidebar();} renderContent(); toast("寻源完成，产品已入库产品库，可前往刊登"); break;
-    case "src-create": toast("新建寻源任务：请从产品库或选品池选择产品发起寻源"); break;
+    case "src-create": S.page="products"; S.module="product"; renderSidebar(); renderContent(); toast("请从产品列表中选择待刊登产品，点击「寻源」发起"); break;
     case "src-to-listing": toast("已跳转至刊登中心，产品资料已自动带入"); goPage("listing-task"); break;
   }
 }
